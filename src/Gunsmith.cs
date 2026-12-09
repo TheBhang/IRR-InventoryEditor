@@ -45,7 +45,7 @@ namespace IrrEditor
             var close = Theme.MakeButton(L.T("Zavřít", "Close"), DialogResult.OK, true);
             close.Margin = new Padding(30, 0, 0, 0);
             bottom.Controls.Add(close);
-            bottom.Controls.Add(new Label { Text = L.T("Změny se zapíšou tlačítkem 💾 Uložit v hlavním okně.", "Changes are written by 💾 Save in the main window."), AutoSize = true, ForeColor = Theme.TextDim, Margin = new Padding(16, 8, 0, 0) });
+            bottom.Controls.Add(new Label { Text = L.T("Změny se zapíšou tlačítkem Uložit v hlavním okně.", "Changes are written by Save in the main window."), AutoSize = true, ForeColor = Theme.TextDim, Margin = new Padding(16, 8, 0, 0) });
             CancelButton = close;
 
             Controls.Add(split); Controls.Add(bottom);

@@ -1,0 +1,1 @@
+Visual save editor for Incursion Red River. Drag & drop items between stash, backpack and rig, add any of ~800 items (weapons fully assembled), swap weapon parts, edit hideout levels, resources and faction reputation. Undo/redo, search, automatic backups. No install, EN/CZ.

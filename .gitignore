@@ -6,3 +6,6 @@
 *.sav
 *.sav.tmp
 _IRR_Editor_Backups/
+
+# Nexus upload package (built locally)
+nexus/*.zip

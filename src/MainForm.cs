@@ -211,7 +211,7 @@ namespace IrrEditor
 
             var btnFill = new Button { Text = "Max", Width = 56 };
             btnFill.Click += delegate { if (selItem != null) numCount.Value = Math.Max(selItem.MaxStack, 1); };
-            var btnRepair = new Button { Text = L.T("🔧 Opravit", "🔧 Repair"), AutoSize = true };
+            var btnRepair = new Button { Text = L.T("⚒ Opravit", "⚒ Repair"), AutoSize = true };
             btnRepair.Click += delegate { RepairSel(); };
             var countRow = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false, Margin = new Padding(0) };
             numCount.Width = 150; countRow.Controls.Add(numCount); countRow.Controls.Add(btnFill);
@@ -230,7 +230,7 @@ namespace IrrEditor
             contents = new ListBox { Dock = DockStyle.Top, Height = 170, IntegralHeight = false };
             contents.DoubleClick += delegate { var it = contents.SelectedItem as ContentEntry; if (it != null) SelectItem(it.Item, true); };
             var partBtns = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 6, 0, 0) };
-            btnParts = new Button { Text = L.T("🔩 Díly zbraně…", "🔩 Weapon parts…"), AutoSize = true };
+            btnParts = new Button { Text = L.T("⚙ Díly zbraně…", "⚙ Weapon parts…"), AutoSize = true };
             btnParts.Click += delegate { OpenParts(); };
             btnDetach = new Button { Text = L.T("⤒ Sundat vybraný díl do skladu", "⤒ Detach selected part to stash"), AutoSize = true };
             btnDetach.Click += delegate { DetachPart(); };

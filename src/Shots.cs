@@ -19,11 +19,23 @@ namespace IrrEditor
             while (DateTime.Now < end) { Application.DoEvents(); System.Threading.Thread.Sleep(15); }
         }
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+
         static void Snap(Control c, string path)
         {
+            c.Refresh(); Pump(600); c.Refresh(); Pump(300);   // let every child paint before capturing
             using (var b = new Bitmap(c.Width, c.Height))
             {
-                c.DrawToBitmap(b, new Rectangle(0, 0, c.Width, c.Height));
+                // PrintWindow + PW_RENDERFULLCONTENT renders like the real screen (dark title bar, emoji glyphs);
+                // DrawToBitmap is only the fallback
+                bool ok = false;
+                using (var g = Graphics.FromImage(b))
+                {
+                    var hdc = g.GetHdc();
+                    try { ok = PrintWindow(c.Handle, hdc, 2); } finally { g.ReleaseHdc(hdc); }
+                }
+                if (!ok) c.DrawToBitmap(b, new Rectangle(0, 0, c.Width, c.Height));
                 b.Save(path);
             }
             Console.WriteLine("shot " + Path.GetFileName(path) + " " + c.Width + "x" + c.Height);
@@ -80,7 +92,7 @@ namespace IrrEditor
             grid.Zoom = 1f;
 
             // dialogs
-            var add = new AddItemForm("Sklad (hlavní)");
+            var add = new AddItemForm(L.T("Sklad (hlavní)", "Stash (main)"));
             Off(add); add.Show(); Pump(300);
             Field<TextBox>(add, "search").Text = "9x19";
             Pump(200);
@@ -113,6 +125,12 @@ namespace IrrEditor
                 Snap(gf, Path.Combine(outDir, p + "9-presets.png"));
                 gf.Close();
             }
+
+            var bd = BaseData.Load(dir);
+            var bf = new BaseForm(bd);
+            Off(bf); bf.Show(); Pump(400);
+            Snap(bf, Path.Combine(outDir, p + "11-base.png"));
+            bf.Close();
 
             var about = new AboutForm();
             Off(about); about.Show(); Pump(4000);

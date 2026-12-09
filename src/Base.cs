@@ -192,15 +192,15 @@ namespace IrrEditor
                 if (u.Tracked == null) units.Rows[r].Cells["track"].ReadOnly = true;
             }
             var unitBtns = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(0, 8, 0, 0) };
-            unitBtns.Controls.Add(Btn(L.T("+1 úroveň vybraným", "+1 level to selected"), delegate { BumpSelected(1); }));
+            unitBtns.Controls.Add(Btn(L.T("+1 úroveň", "+1 level"), delegate { BumpSelected(1); }));
             unitBtns.Controls.Add(Btn("−1", delegate { BumpSelected(-1); }));
-            unitBtns.Controls.Add(Btn(L.T("Vynulovat požadavky vybraným", "Clear requirements of selected"), delegate { ClearReqs(false); }));
-            unitBtns.Controls.Add(Btn(L.T("…všem", "…of all"), delegate { ClearReqs(true); }));
+            unitBtns.Controls.Add(Btn(L.T("Vynulovat požadavky", "Clear requirements"), delegate { ClearReqs(false); }));
+            unitBtns.Controls.Add(Btn(L.T("…u všech", "…for all"), delegate { ClearReqs(true); }));
             var unitHint = Hint(L.T("Úroveň −1 = zařízení není postavené. Maximální úrovně v savu nejsou – zvyšuj po jedné a ověř ve hře. " +
                                     "„Potřeba na další úroveň“ je mezipaměť hry; vynulováním bude další upgrade zdarma (experimentální).",
                                     "Level −1 = facility not built. Max levels aren't stored in the save – raise them one at a time and check in game. " +
                                     "“Needed for next level” is a cache kept by the game; clearing it should make the next upgrade free (experimental)."));
-            left.Controls.Add(units); left.Controls.Add(unitBtns); left.Controls.Add(unitHint); left.Controls.Add(Header(L.T("🏠  Úkryt – úrovně zařízení", "🏠  Hideout – facility levels")));
+            left.Controls.Add(units); left.Controls.Add(unitBtns); left.Controls.Add(unitHint); left.Controls.Add(Header(L.T("⌂  Úkryt – úrovně zařízení", "⌂  Hideout – facility levels")));
 
             // ---------------- right: resources + progress
             var right = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1, Margin = new Padding(0) };
@@ -242,7 +242,7 @@ namespace IrrEditor
             loyBtns.Controls.Add(Btn(L.T("Všem frakcím 100", "Set all factions to 100"), delegate { foreach (DataGridViewRow r in loy.Rows) r.Cells["v"].Value = "100"; }));
             var loyHint = Hint(L.T("V tvém savu mají frakce hodnoty kolem 100 – vyšší hodnoty můžou, ale nemusí, hra respektovat.",
                                    "Factions usually sit around 100 – the game may or may not respect higher values."));
-            progPanel.Controls.Add(loy); progPanel.Controls.Add(loyBtns); progPanel.Controls.Add(loyHint); progPanel.Controls.Add(lv); progPanel.Controls.Add(Header(L.T("🎖  Postava a reputace u frakcí", "🎖  Player and faction reputation")));
+            progPanel.Controls.Add(loy); progPanel.Controls.Add(loyBtns); progPanel.Controls.Add(loyHint); progPanel.Controls.Add(lv); progPanel.Controls.Add(Header(L.T("★  Postava a reputace u frakcí", "★  Player and faction reputation")));
 
             right.Controls.Add(resPanel, 0, 0);
             right.Controls.Add(progPanel, 0, 1);
@@ -260,8 +260,8 @@ namespace IrrEditor
             var ok = Theme.MakeButton(L.T("Použít", "Apply"), DialogResult.OK, true);
             var cancel = Theme.MakeButton(L.T("Zrušit", "Cancel"), DialogResult.Cancel, false);
             bottom.Controls.Add(ok); bottom.Controls.Add(cancel);
-            bottom.Controls.Add(new Label { Text = L.T("Změny se do souborů zapíšou až tlačítkem 💾 Uložit v hlavním okně (se zálohou).",
-                                                      "Changes are written to the files only by 💾 Save in the main window (with a backup)."), AutoSize = true, ForeColor = Theme.TextDim, Margin = new Padding(0, 8, 16, 0) });
+            bottom.Controls.Add(new Label { Text = L.T("Změny se do souborů zapíšou až tlačítkem Uložit v hlavním okně (se zálohou).",
+                                                      "Changes are written to the files only by Save in the main window (with a backup)."), AutoSize = true, ForeColor = Theme.TextDim, Margin = new Padding(0, 8, 16, 0) });
             root.Controls.Add(bottom, 0, 2); root.SetColumnSpan(bottom, 2);
             AcceptButton = ok; CancelButton = cancel;
             Controls.Add(root);
@@ -298,7 +298,7 @@ namespace IrrEditor
             var l = new Label { Text = t, Dock = DockStyle.Bottom, AutoSize = false, Height = 44, ForeColor = Theme.TextDim, Padding = new Padding(0, 6, 0, 0) };
             l.SizeChanged += delegate
             {
-                int h = TextRenderer.MeasureText(l.Text, l.Font, new Size(Math.Max(50, l.Width), 0), TextFormatFlags.WordBreak).Height + 12;
+                int h = TextRenderer.MeasureText(l.Text, l.Font, new Size(Math.Max(50, l.Width - l.Padding.Horizontal - Theme.S(24)), 0), TextFormatFlags.WordBreak).Height + Theme.S(14);
                 if (l.Width > 50 && Math.Abs(l.Height - h) > 2) l.Height = h;
             };
             return l;

@@ -1,0 +1,100 @@
+[center][size=6][b][color=#d6a848]IRR Inventory Editor[/color][/b][/size]
+[size=4]A visual, safe save editor for [b]Incursion Red River[/b][/size]
+[size=3]Stash · Loadout · Weapon parts · Hideout · Reputation[/size][/center]
+
+[line]
+
+[size=4][b][color=#d6a848]What is it?[/color][/b][/size]
+A standalone Windows tool that opens your Incursion Red River saves and shows your stash, character loadout, backpack and rig as the same kind of grids you see in game. Move things around, add items, fix your gear, tune your hideout. It backs up your whole save folder before every save.
+
+No install, no mod loader and no game files touched: it only edits your save files, and only while the game is closed.
+
+[line]
+
+[size=4][b][color=#d6a848]Features[/color][/b][/size]
+
+[b]Stash & loadout[/b]
+[list]
+[*][b]Visual grids[/b] for the stash (all pages side by side), backpack, rig and pouch. Tiles are coloured by category and show stack counts and a durability bar.
+[*][b]Drag & drop between containers[/b]: stash page ↔ backpack ↔ rig ↔ pouch. Right-click → [i]Move to…[/i] also works between the stash and your loadout.
+[*][b]Character loadout overview[/b]: every equipment slot plus the contents of the rig, pouch and backpack.
+[*][b]Multi-select[/b] with Ctrl+click or a selection box. Delete, Repair and Move apply to all selected items.
+[*][b]Undo / Redo[/b] (Ctrl+Z / Ctrl+Y) for every change.
+[*][b]Search[/b] (Ctrl+F) highlights matching items in the grid and the tree.
+[*][b]Zoom[/b] the grid with Ctrl+mouse wheel.
+[*][b]Item details[/b]: edit count, max stack, quest flag and every stat (durability, ergonomics, recoil, …).
+[/list]
+
+[b]Adding items[/b]
+[list]
+[*]Pick from a catalog of [b]~800 items[/b], built from the game's own vendor stock in your saves.
+[*]Set the stack size by typing it [b]or with a slider[/b], and add several copies at once.
+[*]Weapons come [b]fully assembled[/b] with magazine and ammo. Items are placed in the first free spot automatically (rotated if needed).
+[/list]
+
+[b]Weapon parts & presets[/b]
+[list]
+[*][b]Attach, swap or remove parts[/b] on any weapon. Only parts the game itself mounts on that weapon are offered.
+[*]Detach a part straight into your stash.
+[*][b]Gunsmith presets[/b]: browse, rename, duplicate and delete.
+[/list]
+
+[b]Hideout & reputation[/b]
+[list]
+[*]Hideout facility levels (Gunsmith, Repair Station, Generator, Stash, …) and their cached upgrade requirements.
+[*]Hideout resources (oil, concrete, metal, food) and their maximums.
+[*]Player level, XP and loyalty with GREYFOR, BLUEFOR, OPFOR and FANG.
+[/list]
+
+[b]Smart tools[/b]
+[list]
+[*]Repair everything to new-item durability.
+[*]Fill all stacks, or fill magazines to their capacity.
+[*]Merge stacks and sort a container by category and size.
+[*]Consistency check that finds overlapping items and items outside the grid.
+[/list]
+
+[line]
+
+[size=4][b][color=#d6a848]Safety first[/color][/b][/size]
+[list]
+[*][b]Automatic backup[/b] of the whole save folder before every save, to [i]SaveGames\_IRR_Editor_Backups\[/i]. The [b]Backups[/b] window restores any of them with one click.
+[*][b]Saving is blocked while the game is running.[/b] If the game writes the saves while the editor is open, the editor notices and asks before overwriting anything.
+[*][b]Lossless:[/b] an unchanged save is written back byte-for-byte identical, and every file is verified before it replaces the original.
+[*]Vendor data is only read, never written.
+[/list]
+
+[line]
+
+[size=4][b][color=#d6a848]Installation[/color][/b][/size]
+[list=1]
+[*]Download the main file and unzip it anywhere (Desktop, Documents, …).
+[*]Close the game.
+[*]Run [b]IRR-InventoryEditor.exe[/b]. It finds your saves automatically in [i]%LOCALAPPDATA%\Test_C\Saved\SaveGames[/i] ([i]Test_C[/i] is the game's internal name).
+[*]Edit, then click [b]Save[/b].
+[/list]
+[b]Requirements:[/b] Windows 10/11. It also needs .NET Framework 4.x, which is already part of Windows, so there is nothing to install.
+[b]Language:[/b] English and Czech; switch in the top-right corner.
+
+[size=2][i]Windows SmartScreen may warn the first time because the exe is not code-signed: [b]More info → Run anyway[/b]. The full source code is public, see below.[/i][/size]
+
+[line]
+
+[size=4][b][color=#d6a848]Good to know[/color][/b][/size]
+[list]
+[*][b]Steam Cloud:[/b] edit only while the game is closed. If Steam reports a conflict afterwards, choose the [b]local[/b] files.
+[*]Hideout max levels are not stored in the save. Raise levels one at a time and check in game.
+[*]Clearing the cached upgrade requirements and unlocking stash cells are marked [b]experimental[/b].
+[*]The editor goes online only when you open [i]About[/i], to check GitHub for a newer version.
+[*]Tested on game version [b]1.4[/b] (Unreal Engine 5.6). Game updates can change the save format. If something looks wrong, restore a backup and let me know in the comments.
+[/list]
+
+[line]
+
+[size=4][b][color=#d6a848]Open source[/color][/b][/size]
+Source code, issue tracker and every release: [url=https://github.com/TheBhang/IRR-InventoryEditor]github.com/TheBhang/IRR-InventoryEditor[/url]
+Licensed under [b]GPL-3.0[/b]. You can build it yourself with the C# compiler that ships with Windows (just run [i]build.bat[/i]).
+
+[line]
+
+[size=2][i]Unofficial fan-made tool, not affiliated with or endorsed by Games Farm. Use it on your own saves and at your own risk, and keep your backups.[/i][/size]

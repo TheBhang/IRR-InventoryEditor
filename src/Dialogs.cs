@@ -169,7 +169,7 @@ namespace IrrEditor
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(10) };
             var restore = Theme.MakeButton(L.T("⟲ Obnovit vybranou", "⟲ Restore selected"), DialogResult.None, true);
             restore.Click += delegate { Restore(); };
-            var open = Theme.MakeButton(L.T("📂 Otevřít složku", "📂 Open folder"), DialogResult.None, false);
+            var open = Theme.MakeButton(L.T("Otevřít složku", "Open folder"), DialogResult.None, false);
             open.Click += delegate { Directory.CreateDirectory(root); Process.Start("explorer.exe", "\"" + root + "\""); };
             var close = Theme.MakeButton(L.T("Zavřít", "Close"), DialogResult.Cancel, false);
             close.Margin = new Padding(30, 0, 0, 0);
