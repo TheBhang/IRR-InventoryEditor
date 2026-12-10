@@ -24,8 +24,8 @@ namespace IrrEditor
             search = new TextBox { Width = 340, Margin = new Padding(6, 0, 10, 0) };
             cat = new ComboBox { Width = 250, DropDownStyle = ComboBoxStyle.DropDownList, Margin = new Padding(0) };
             cat.Items.Add(L.T("(všechny kategorie)", "(all categories)"));
-            if (Catalog.Entries.Keys.Any(Catalog.IsModItem)) cat.Items.Add(ModFilter);
-            foreach (var c in Catalog.Entries.Values.Select(e => e.Category).Distinct().OrderBy(x => x)) cat.Items.Add(c);
+            if (Catalog.Entries.Values.Any(e => e.Available && Catalog.IsModItem(e.Def))) cat.Items.Add(ModFilter);
+            foreach (var c in Catalog.Entries.Values.Where(e => e.Available).Select(e => e.Category).Distinct().OrderBy(x => x)) cat.Items.Add(c);
             cat.SelectedIndex = 0;
             top.Controls.Add(new Label { Text = L.T("Hledat:", "Search:"), AutoSize = true, Margin = new Padding(0, 4, 0, 0) });
             top.Controls.Add(search); top.Controls.Add(cat);
@@ -108,7 +108,7 @@ namespace IrrEditor
             var c = cat.SelectedIndex > 0 ? (string)cat.SelectedItem : null;
             bool modsOnly = c == ModFilter;
             list.BeginUpdate(); list.Items.Clear();
-            foreach (var e in Catalog.Entries.Values.Where(e => (c == null || (modsOnly ? Catalog.IsModItem(e.Def) : e.Category == c)) && (q.Length == 0 || e.Name.ToLowerInvariant().Contains(q) || e.IdName.ToLowerInvariant().Contains(q)))
+            foreach (var e in Catalog.Entries.Values.Where(e => e.Available && (c == null || (modsOnly ? Catalog.IsModItem(e.Def) : e.Category == c)) && (q.Length == 0 || e.Name.ToLowerInvariant().Contains(q) || e.IdName.ToLowerInvariant().Contains(q)))
                                                       .OrderBy(e => e.Category).ThenBy(e => e.Name))
             {
                 var li = new ListViewItem(new[] { e.Name, e.Category, e.W + "×" + e.H, e.MaxStack.ToString(), e.AttachmentCount > 0 ? e.AttachmentCount.ToString() : "", (e.Template.Source == "Vendor" ? L.T("obchod", "vendor") : L.T("tvoje savy", "your saves")) + (Catalog.IsModItem(e.Def) ? L.T(" · mód", " · mod") : "") });

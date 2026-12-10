@@ -304,3 +304,85 @@ namespace IrrEditor
         }
     }
 }
+
+namespace IrrEditor
+{
+    /// <summary>Which mods the game has and how the editor adapts to them.</summary>
+    public class ModsForm : Form
+    {
+        ListView list; Label top;
+        public bool GameChanged;
+        readonly Func<int> missingInSaves;
+
+        public ModsForm(Func<int> missing)
+        {
+            missingInSaves = missing;
+            Theme.DpiForm(this);
+            Text = L.T("Módy ve hře", "Mods in the game");
+            Width = 820; Height = 560; MinimumSize = new Size(620, 400);
+            StartPosition = FormStartPosition.CenterParent; Font = new Font("Segoe UI", 9.5f); ShowInTaskbar = false; MinimizeBox = false;
+            top = new Label { Dock = DockStyle.Top, Height = 92, Padding = new Padding(12, 10, 12, 0), ForeColor = Theme.TextDim };
+            list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HeaderStyle = ColumnHeaderStyle.Nonclickable };
+            list.Columns.Add(L.T("Mód", "Mod"), 260); list.Columns.Add(L.T("Typ", "Type"), 80); list.Columns.Add(L.T("Co z toho editor používá", "What the editor uses"), 330);
+            var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(10) };
+            var pick = Theme.MakeButton(L.T("Vybrat složku hry…", "Choose game folder…"), DialogResult.None, false);
+            pick.Click += delegate { PickGame(); };
+            var close = Theme.MakeButton(L.T("Zavřít", "Close"), DialogResult.Cancel, true);
+            close.Margin = new Padding(30, 0, 0, 0);
+            bottom.Controls.Add(pick); bottom.Controls.Add(close);
+            CancelButton = close;
+            var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 0, 12, 0) };
+            pad.Controls.Add(list);
+            Controls.Add(pad); Controls.Add(top); Controls.Add(bottom);
+            Theme.Apply(this);
+            Theme.OwnerDrawListView(list);
+            Fill();
+        }
+
+        void Fill()
+        {
+            list.BeginUpdate(); list.Items.Clear();
+            int modItems = Catalog.Entries.Values.Count(e => e.Available && Catalog.IsModItem(e.Def));
+            int missing = missingInSaves();
+            if (!Mods.Detected)
+                top.Text = L.T("Hru jsem nenašel, editor proto jede jako ve vanille (nic se neschovává ani neupravuje). " +
+                               "Máš-li módy, vyber složku hry „PROJECT QUARANTINE“.",
+                               "The game wasn't found, so the editor works as in vanilla (nothing is hidden or adjusted). " +
+                               "If you use mods, choose the game folder \"PROJECT QUARANTINE\".");
+            else if (!Mods.Any)
+                top.Text = L.T("Hra: " + Mods.GameDir + "\nŽádné módy – vanilla. Editor nic neupravuje.",
+                               "Game: " + Mods.GameDir + "\nNo mods – vanilla. The editor adjusts nothing.");
+            else
+                top.Text = L.T("Hra: " + Mods.GameDir + "\nNainstalovaných módů: " + Mods.List.Count + "  ·  věcí z módů v katalogu: " + modItems +
+                               (missing > 0 ? "  ·  ⚠ věcí z odinstalovaných módů v savech: " + missing + " (Nástroje → Odstranit…)" : "") +
+                               "\nPočty použití léků a výdrž bere editor od obchodníka, takže odpovídají módům, které hra právě má.",
+                               "Game: " + Mods.GameDir + "\nInstalled mods: " + Mods.List.Count + "  ·  mod items in the catalog: " + modItems +
+                               (missing > 0 ? "  ·  ⚠ items of uninstalled mods in your saves: " + missing + " (Tools → Remove…)" : "") +
+                               "\nMed uses and durability come from the vendor, so they match the mods the game has right now.");
+            foreach (var m in Mods.List.OrderBy(x => x.Kind).ThenBy(x => x.Name))
+            {
+                string use = m.Effect;
+                if (use == null && m.Items > 0)
+                {
+                    use = L.T("předměty: " + m.Items + " (nové nebo upravené)", "items: " + m.Items + " (new or changed)");
+                }
+                if (use == null) use = L.T("— (nemění savy)", "— (doesn't affect saves)");
+                list.Items.Add(new ListViewItem(new[] { m.Name, m.Kind, use }));
+            }
+            list.EndUpdate();
+        }
+
+        void PickGame()
+        {
+            using (var d = new FolderBrowserDialog { Description = L.T("Vyber složku hry „PROJECT QUARANTINE“ (obsahuje Test_C)", "Choose the game folder \"PROJECT QUARANTINE\" (contains Test_C)") })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                if (!Mods.IsGameDir(d.SelectedPath)) { DarkMsg.Show(this, L.T("V téhle složce hra není (chybí Test_C\\Content\\Paks).", "The game isn't in this folder (Test_C\\Content\\Paks is missing)."), Text); return; }
+                Settings.Set("game", d.SelectedPath);
+                GameChanged = true;
+                Mods.Load();
+                Fill();
+            }
+        }
+    }
+}

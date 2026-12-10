@@ -45,12 +45,29 @@ namespace IrrEditor
             return n;
         }
 
+        /// <summary>Removes items whose mod is no longer installed (the game can't load them).</summary>
+        public static int RemoveUnavailable(InvSave s)
+        {
+            var gone = s.ItemsByUid.Values.Where(i => !i.Available).ToList();
+            var done = new HashSet<string>();
+            int n = 0;
+            foreach (var it in gone)
+            {
+                if (done.Contains(it.UidKey)) continue;
+                foreach (var d in s.Descendants(it)) done.Add(d.UidKey);
+                done.Add(it.UidKey);
+                s.RemoveItem(it); n++;
+            }
+            if (n > 0) { s.Dirty = true; s.Rebuild(); }
+            return n;
+        }
+
         /// <summary>Stacks lying in grids get filled to MaxStack (ammo in magazines is left alone).</summary>
         public static int FillStacks(InvSave s)
         {
             int n = 0;
             foreach (var it in s.ItemsByUid.Values)
-                if (it.CanStack && it.MaxStack > 1 && it.Count < it.MaxStack && InGrid(it)) { it.Count = it.MaxStack; n++; }
+                if (it.StackLimit > 1 && it.Count < it.StackLimit && InGrid(it)) { it.Count = it.StackLimit; n++; }
             if (n > 0) s.Dirty = true;
             return n;
         }
@@ -81,13 +98,13 @@ namespace IrrEditor
         public static int MergeStacks(InvSave s, MainContainer mc)
         {
             int removed = 0;
-            var groups = mc.Items.Where(i => i.CanStack && i.MaxStack > 1 && InGrid(i) && !HasContents(s, i))
+            var groups = mc.Items.Where(i => i.StackLimit > 1 && InGrid(i) && !HasContents(s, i))
                                  .GroupBy(i => i.Def).Where(g => g.Count() > 1).ToList();
             foreach (var g in groups)
             {
                 var list = g.OrderBy(i => i.ContainerIndex).ThenBy(i => i.SlotIndex).ToList();
                 long total = list.Sum(i => (long)i.Count);
-                int max = list[0].MaxStack;
+                int max = list[0].StackLimit;
                 foreach (var it in list)
                 {
                     if (total <= 0) { s.RemoveItem(it); removed++; continue; }

@@ -144,6 +144,11 @@ namespace IrrEditor
             Snap(about, Path.Combine(outDir, p + "10-about.png"));
             about.Close();
 
+            var mods = new ModsForm(() => 0);
+            Off(mods); mods.Show(); Pump(400);
+            Snap(mods, Path.Combine(outDir, p + "12-mods.png"));
+            mods.Close();
+
             Field<bool>(f, "loadingDetails"); // keep reflection helper honest
             f.GetType().GetField("discardOnClose", NP).SetValue(f, true);
             f.Close();

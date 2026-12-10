@@ -326,11 +326,11 @@ namespace IrrEditor
                 g.FillRectangle(b, ir);
             }
 
-            bool hasCount = it.MaxStack > 1 || it.Count > 1;
+            bool hasCount = it.StackLimit > 1 || it.Count > 1;
             var sub = it.Container.Save.ContainerOf(it);
             bool hasBox = sub != null && sub.HasGrid;
             var d = it.GetStat("Durability");
-            bool hasBar = d != null && (it.Category.StartsWith("Weapons") || it.Category.StartsWith("Gear"));
+            bool hasBar = d != null && (it.Category.StartsWith("Weapons") || it.Category.StartsWith("Gear") || it.Category == "Medical");
             int barH = hasBar ? Theme.S(5) : 0;
             int footH = (hasCount || hasBox) ? Theme.S(14) : 0;
 
@@ -350,7 +350,7 @@ namespace IrrEditor
                 var txt = it.Count >= 100000 ? (it.Count / 1000) + "k" : it.Count >= 10000 ? (Math.Floor(it.Count / 100.0) / 10).ToString("0.#") + "k" : it.Count.ToString();
                 var sz = g.MeasureString(txt, bold, int.MaxValue, StringFormat.GenericTypographic);
                 countW = sz.Width;
-                using (var cb = new SolidBrush(it.Count > it.MaxStack ? Theme.Warn : Color.White))
+                using (var cb = new SolidBrush(it.Count > it.StackLimit ? Theme.Warn : Color.White))
                     g.DrawString(txt, bold, cb, ir.Right - sz.Width - Theme.S(3), footTop, StringFormat.GenericTypographic);
             }
             if (hasBox && ir.Width - countW > Theme.S(20))
@@ -371,9 +371,12 @@ namespace IrrEditor
             // search: dim everything that doesn't match
             if (searching && !hit)
                 using (var dim = new SolidBrush(Color.FromArgb(170, 20, 22, 25))) g.FillRectangle(dim, ir);
-            var border = sel ? Theme.Accent : hit ? Color.FromArgb(255, 120, 220, 255) : Color.FromArgb(90, 255, 255, 255);
-            using (var p = new Pen(border, sel || hit ? Theme.S(2) : 1f))
-                g.DrawRectangle(p, sel || hit ? Rectangle.Inflate(ir, -1, -1) : ir);
+            bool missing = !it.Available;   // its mod was uninstalled
+            if (missing)
+                using (var mh = new HatchBrush(HatchStyle.WideUpwardDiagonal, Color.FromArgb(120, 230, 60, 60), Color.Transparent)) g.FillRectangle(mh, ir);
+            var border = sel ? Theme.Accent : hit ? Color.FromArgb(255, 120, 220, 255) : missing ? Color.FromArgb(255, 235, 70, 70) : Color.FromArgb(90, 255, 255, 255);
+            using (var p = new Pen(border, sel || hit || missing ? Theme.S(2) : 1f))
+                g.DrawRectangle(p, sel || hit || missing ? Rectangle.Inflate(ir, -1, -1) : ir);
         }
 
         protected override void OnPaint(PaintEventArgs e)

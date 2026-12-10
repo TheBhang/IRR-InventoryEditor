@@ -7,6 +7,6 @@ set S=%~dp0src
   /win32icon:"%~dp0assets\app.ico" /win32manifest:"%S%\app.manifest" ^
   /r:System.Windows.Forms.dll /r:System.Drawing.dll ^
   "%S%\AssemblyInfo.cs" "%S%\Lang.cs" "%S%\Gvas.cs" "%S%\Model.cs" "%S%\Tools.cs" "%S%\Undo.cs" ^
-  "%S%\Theme.cs" "%S%\Base.cs" "%S%\Gunsmith.cs" "%S%\Dialogs.cs" "%S%\AddItemForm.cs" "%S%\GridPanel.cs" "%S%\MainForm.cs"
+  "%S%\Theme.cs" "%S%\Mods.cs" "%S%\Base.cs" "%S%\Gunsmith.cs" "%S%\Dialogs.cs" "%S%\AddItemForm.cs" "%S%\GridPanel.cs" "%S%\MainForm.cs"
 if errorlevel 1 (echo BUILD FAILED & exit /b 1)
 echo Built IRR-InventoryEditor.exe

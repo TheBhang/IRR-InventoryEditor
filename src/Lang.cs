@@ -33,8 +33,7 @@ namespace IrrEditor
             En = en;
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath));
-                File.WriteAllText(SettingsPath, "lang=" + (en ? "en" : "cs") + Environment.NewLine);
+                Settings.Set("lang", en ? "en" : "cs");
             }
             catch { }
         }

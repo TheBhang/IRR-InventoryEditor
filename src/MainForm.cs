@@ -111,6 +111,7 @@ namespace IrrEditor
             Action<string, EventHandler> sm = (t, h) => { var mi = new ToolStripMenuItem(t); mi.Click += h; smart.DropDownItems.Add(mi); };
             sm(L.T("Opravit vše (výdrž na hodnotu nového kusu)", "Repair all (durability of a brand-new item)"), delegate { Bulk(L.T("Opravit vše", "Repair all"), L.T("Opraveno", "Repaired"), s => Tools.RepairAll(s)); });
             sm(L.T("Doplnit léky a injektory (počet použití jako nový kus, i s módy)", "Refill meds and injectors (uses of a brand-new item, mods included)"), delegate { Bulk(L.T("Doplnit léky", "Refill meds"), L.T("Doplněno léků", "Meds refilled"), s => Tools.RefillMeds(s)); });
+            sm(L.T("Odstranit věci z odinstalovaných módů", "Remove items from uninstalled mods"), delegate { Bulk(L.T("Odstranit věci z chybějících módů", "Remove items of missing mods"), L.T("Odstraněno", "Removed"), s => Tools.RemoveUnavailable(s)); });
             sm(L.T("Doplnit všechny stacky na maximum", "Fill all stacks to maximum"), delegate { Bulk(L.T("Doplnit stacky", "Fill stacks"), L.T("Doplněno stacků", "Stacks filled"), s => Tools.FillStacks(s)); });
             sm(L.T("Naplnit zásobníky (podle kapacity v názvu)", "Fill magazines (capacity from the name)"), delegate { Bulk(L.T("Naplnit zásobníky", "Fill magazines"), L.T("Naplněno zásobníků", "Magazines filled"), s => Tools.FillMagazines(s)); });
             smart.DropDownItems.Add(new ToolStripSeparator());
@@ -124,6 +125,7 @@ namespace IrrEditor
             add(L.T("🏠 Báze && reputace", "🏠 Base && reputation"), L.T("Úrovně zařízení v úkrytu, suroviny, level postavy a loajalita frakcí", "Hideout facility levels, resources, player level and faction loyalty"), delegate { OpenBase(); });
             add(L.T("🔧 Presety zbraní", "🔧 Weapon presets"), L.T("Presety z Gunsmithu – prohlížení, přejmenování, duplikace, mazání", "Gunsmith presets – browse, rename, duplicate, delete"), delegate { OpenGunsmith(); });
             add(L.T("🗂 Zálohy", "🗂 Backups"), L.T("Seznam záloh a obnovení savů", "List backups and restore saves"), delegate { OpenBackups(); });
+            add(L.T("🧩 Módy", "🧩 Mods"), L.T("Které módy má hra nainstalované a co z nich editor používá", "Which mods the game has installed and what the editor uses from them"), delegate { OpenMods(); });
 
             // right side: language, about, search
             var langBtn = new ToolStripDropDownButton(L.En ? "🌐 English" : "🌐 Čeština") { Alignment = ToolStripItemAlignment.Right };
@@ -211,7 +213,7 @@ namespace IrrEditor
             chkQuest.CheckedChanged += delegate { if (!loadingDetails && selItem != null) { Checkpoint(L.T("Questový příznak", "Quest flag")); selItem.Quest = chkQuest.Checked; Changed(selItem); } };
 
             var btnFill = new Button { Text = "Max", Width = 56 };
-            btnFill.Click += delegate { if (selItem != null) numCount.Value = Math.Max(selItem.MaxStack, 1); };
+            btnFill.Click += delegate { if (selItem != null) numCount.Value = Math.Min(numCount.Maximum, Math.Max(selItem.StackLimit, 1)); };
             var btnRepair = new Button { Text = L.T("⚒ Opravit", "⚒ Repair"), AutoSize = true };
             btnRepair.Click += delegate { RepairSel(); };
             var countRow = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false, Margin = new Padding(0) };
@@ -289,6 +291,7 @@ namespace IrrEditor
                 try { baseData = BaseData.Load(dir); }
                 catch (Exception bex) { baseData = null; status.Text = L.T("Báze se nenačetla: ", "Base data failed to load: ") + bex.Message; }
                 try { gunsmith = SaveDoc.TryLoad(Path.Combine(dir, "GunsmithSaveGame.sav")); } catch { gunsmith = null; }
+                Mods.Load();
                 Catalog.Build(new[] { vendor, stash, inv }.Where(x => x != null));
                 history.Clear();
                 undo.Clear(); UpdateUndoButtons();
@@ -298,7 +301,7 @@ namespace IrrEditor
                 if (stash != null) SetView(ViewKind.StashAll, null, false);
                 else if (inv != null) SetView(ViewKind.Loadout, null, false);
                 ShowDetails(null);
-                status.Text = L.T("Načteno: ", "Loaded: ") + dir + "   ·   " + L.T("katalog " + Catalog.Entries.Count + " předmětů", "catalog of " + Catalog.Entries.Count + " items");
+                status.Text = L.T("Načteno: ", "Loaded: ") + dir + "   ·   " + L.T("katalog " + Catalog.Entries.Count + " předmětů", "catalog of " + Catalog.Entries.Count + " items") + "   ·   " + ModsSummary();
                 ShowValidation(false);
                 UpdateTitle();
             }
@@ -533,7 +536,7 @@ namespace IrrEditor
             {
                 var n = parent.Nodes.Add(it.ToString());
                 n.Tag = it;
-                if (it.Count > it.MaxStack && it.MaxStack > 0) n.ForeColor = Theme.Warn;
+                if (it.Count > it.StackLimit && it.MaxStack > 0) n.ForeColor = Theme.Warn;
                 var sub = s.ContainerOf(it);
                 if (sub != null && sub.Items.Count > 0) AddItemNodes(s, n, sub);
             }
@@ -735,7 +738,9 @@ namespace IrrEditor
                 + "  ·  " + totalW.ToString("0.###") + " kg"
                 + (it.State.Length > 2 ? L.T("\nStav: ", "\nState: ") + it.State : "")
                 + (ce != null && ce.NewDurability != null ? L.T("\nVýdrž nového kusu: ", "\nDurability when new: ") + ce.NewDurability.Value.ToString("0.##") : "")
-                + (it.Count > it.MaxStack ? L.T("\n⚠ Počet je vyšší než Max stack", "\n⚠ Count is higher than Max stack") : "")
+                + (it.StackLimit != it.MaxStack ? L.T("\nMód zvyšuje stack na ", "\nA mod raises the stack to ") + it.StackLimit : "")
+                + (!it.Available ? L.T("\n⚠ Předmět je z módu, který už není nainstalovaný – hra ho nenačte.", "\n⚠ This item comes from a mod that is no longer installed – the game can't load it.") : Catalog.IsModItem(it.Def) ? L.T("\nPředmět z módu", "\nMod item") : "")
+                + (it.Count > it.StackLimit ? L.T("\n⚠ Počet je vyšší než Max stack", "\n⚠ Count is higher than Max stack") : "")
                 + (extra > 0 ? L.T("\nVybráno " + (extra + 1) + " předmětů – Smazat, Opravit a Přesunout platí pro všechny.", "\n" + (extra + 1) + " items selected – Delete, Repair and Move apply to all.") : "");
             txtDef.Text = it.Def;
             numCount.Value = Math.Max(0, it.Count);
@@ -1171,6 +1176,33 @@ namespace IrrEditor
                 if (f.Changed) status.Text = L.T("Presety upraveny – nezapomeň uložit.", "Presets changed – don't forget to save.");
             }
             UpdateTitle(); UpdateUndoButtons();
+        }
+
+        int MissingModItems()
+        {
+            return new[] { stash, inv }.Where(s => s != null).Sum(s => s.ItemsByUid.Values.Count(i => !i.Available));
+        }
+
+        string ModsSummary()
+        {
+            if (!Mods.Detected) return L.T("hra nenalezena (vanilla režim)", "game not found (vanilla mode)");
+            if (!Mods.Any) return L.T("vanilla, bez módů", "vanilla, no mods");
+            int miss = MissingModItems();
+            return L.T("módů: ", "mods: ") + Mods.List.Count + (miss > 0 ? L.T("  ·  ⚠ věci z odinstalovaných módů: ", "  ·  ⚠ items of uninstalled mods: ") + miss : "");
+        }
+
+        void OpenMods()
+        {
+            using (var f = new ModsForm(MissingModItems))
+            {
+                f.ShowDialog(this);
+                if (f.GameChanged)
+                {
+                    Catalog.Build(new[] { vendor, stash, inv }.Where(x => x != null));
+                    StructureChanged(selItem);
+                    status.Text = ModsSummary();
+                }
+            }
         }
 
         void OpenBackups()

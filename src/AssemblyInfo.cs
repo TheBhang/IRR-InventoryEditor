@@ -4,5 +4,5 @@ using System.Reflection;
 [assembly: AssemblyDescription("Unofficial save editor for Incursion Red River")]
 [assembly: AssemblyProduct("IRR Inventory Editor")]
 [assembly: AssemblyCopyright("Unofficial fan tool – not affiliated with Games Farm")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]

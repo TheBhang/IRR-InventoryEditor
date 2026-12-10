@@ -41,6 +41,10 @@ namespace IrrEditor
         public int Count { get { return (int)P["Count"]; } set { P.Get("Count").Value = value; } }
         public int MaxStack { get { return (int)P["MaxStack"]; } set { P.Get("MaxStack").Value = value; } }
         public bool CanStack { get { var v = P["CanStack"]; return v is bool && (bool)v; } }
+        /// <summary>The stack limit the game really uses (script mods can raise it above the saved MaxStack).</summary>
+        public int StackLimit { get { return Mods.StackLimit(Def, MaxStack); } }
+        /// <summary>False when the item comes from a mod that is no longer installed.</summary>
+        public bool Available { get { return Mods.IsAvailable(Def); } }
         public bool Rotated { get { var v = P["bRotated"]; return v is bool && (bool)v; } set { var p = P.Get("bRotated"); if (p != null) p.Value = value; } }
         public bool Quest { get { var v = P["bQuestItem"]; return v is bool && (bool)v; } set { var p = P.Get("bQuestItem"); if (p != null) p.Value = value; } }
         public string State { get { var v = P["CurrentState"]; return v == null ? "" : v.ToString(); } }
@@ -304,6 +308,8 @@ namespace IrrEditor
                             }
                     }
                 }
+            foreach (var it in ItemsByUid.Values.Where(i => !i.Available))
+                res.Add((it.Container != null ? it.Container.Title + ": " : "") + it.DisplayName + L.T(" je z módu, který už není nainstalovaný", " comes from a mod that is no longer installed"));
             return res.Distinct().ToList();
         }
 
@@ -470,6 +476,7 @@ namespace IrrEditor
         public int MaxStack;
         public int W, H;
         public int AttachmentCount;
+        public bool Available { get { return Mods.IsAvailable(Def); } }
     }
 
     /// <summary>What has been seen attached where: (parent item definition, socket index) → part definitions.</summary>
@@ -509,6 +516,7 @@ namespace IrrEditor
                         if (si.Label == null) si.Label = part.Category;
                     }
             // vendor first: freshest, full-durability, fully-assembled
+            var vendorDur = new Dictionary<string, Dictionary<float, int>>();
             foreach (var s in saves.OrderBy(x => x.Kind == "Vendor" ? 0 : 1))
                 foreach (var mc in s.Containers)
                     foreach (var it in mc.Items)
@@ -520,15 +528,26 @@ namespace IrrEditor
                             e = new CatalogEntry
                             {
                                 Def = it.Def, IdName = it.IdName, Name = it.DisplayName, Category = it.Category,
-                                Template = t, MaxStack = it.MaxStack, W = it.BaseW, H = it.BaseH,
+                                Template = t, MaxStack = it.StackLimit, W = it.BaseW, H = it.BaseH,
                                 AttachmentCount = s.Descendants(it).Count()
                             };
                             Entries[it.Def] = e;
                         }
                         var d = it.GetStat("Durability");
-                        if (d != null && (s.Kind == "Vendor" || e.NewDurability == null))
+                        if (d == null) continue;
+                        if (s.Kind == "Vendor")
+                        {
+                            Dictionary<float, int> h;
+                            if (!vendorDur.TryGetValue(it.Def, out h)) vendorDur[it.Def] = h = new Dictionary<float, int>();
+                            int c; h.TryGetValue(d.Value, out c); h[d.Value] = c + 1;
+                        }
+                        else if (!vendorDur.ContainsKey(it.Def))
                             e.NewDurability = Math.Max(e.NewDurability ?? 0, d.Value);
                     }
+            // what a fresh copy has = what the vendor stocks most often (mods like DrugsPlus change it;
+            // the majority wins if some stock is older than the current mod setup)
+            foreach (var kv in vendorDur)
+                Entries[kv.Key].NewDurability = kv.Value.OrderByDescending(x => x.Value).ThenByDescending(x => x.Key).First().Key;
         }
 
         public static string Pretty(string idName)
