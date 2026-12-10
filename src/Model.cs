@@ -490,6 +490,13 @@ namespace IrrEditor
         {
             Entries.Clear();
             Sockets.Clear();
+            ModCategories.Clear();
+            // items added by mods (e.g. /Game/Mods/SteelKevlar...) carry no category in their path: guess it first
+            foreach (var s in saves)
+                foreach (var mc in s.Containers)
+                    foreach (var it in mc.Items)
+                        if (it.Def.IndexOf("/Items/", StringComparison.OrdinalIgnoreCase) < 0 && !ModCategories.ContainsKey(it.Def))
+                            ModCategories[it.Def] = GuessModCategory(s, it);
             // compatibility learnt from every assembled item in every save (vendor stock has hundreds)
             foreach (var s in saves)
                 foreach (var mc in s.Containers.Where(c => c.OwnerItem != null && !c.HasGrid))
@@ -530,8 +537,65 @@ namespace IrrEditor
             return s.Replace('_', ' ');
         }
 
+        /// <summary>Categories guessed for items that come from mods (their asset path has no /Items/ folder).</summary>
+        public static Dictionary<string, string> ModCategories = new Dictionary<string, string>();
+
+        public static bool IsModItem(string def) { return def.IndexOf("/Mods/", StringComparison.OrdinalIgnoreCase) >= 0 || ModCategories.ContainsKey(def); }
+
+        static readonly string[][] PartWords =
+        {
+            new[] { "ammo", "Ammunition/Rounds" }, new[] { "mag", "Attachments/Mag" },
+            new[] { "foregrip", "Attachments/Foregrip" }, new[] { "grip", "Attachments/PistolGrip" },
+            new[] { "suppressor", "Attachments/Muzzle" }, new[] { "silencer", "Attachments/Muzzle" }, new[] { "muzzle", "Attachments/Muzzle" },
+            new[] { "barrel", "Attachments/Barrel" }, new[] { "handguard", "Attachments/Handguard" }, new[] { "rail", "Attachments/Rail" },
+            new[] { "rearsight", "Attachments/Sight" }, new[] { "frontsight", "Attachments/Sight" }, new[] { "sight", "Attachments/Sight" },
+            new[] { "scope", "Attachments/Sight" }, new[] { "specter", "Attachments/Sight" }, new[] { "acog", "Attachments/Sight" },
+            new[] { "stock", "Attachments/Stock" }, new[] { "buffer", "Attachments/Stock" },
+            new[] { "gasblock", "Attachments/GasTube" }, new[] { "gastube", "Attachments/GasTube" },
+            new[] { "dustcover", "Attachments/DustCover" }, new[] { "slide", "Attachments/Receiver" }, new[] { "receiver", "Attachments/Receiver" },
+            new[] { "laser", "Attachments/Tactical" }, new[] { "flashlight", "Attachments/Tactical" },
+        };
+
+        /// <summary>Mods don't tag their items, so look at the name and how the item is built.</summary>
+        static string GuessModCategory(InvSave s, InvItem it)
+        {
+            var tokens = it.IdName.ToLowerInvariant().Split('_');
+            var own = s.ContainerOf(it);
+            bool hasGrid = own != null && own.HasGrid;
+            bool holdsMag = own != null && !own.HasGrid && own.Items.Any(c =>
+                c.IdName.IndexOf("mag", StringComparison.OrdinalIgnoreCase) >= 0 || c.Category == "Attachments/Mag");
+            // parts: the name ends in what they are (ID_SK_HK416_Barrel, ID_SK_GlockMag33)
+            for (int k = tokens.Length - 1; k >= 1; k--)
+                foreach (var pw in PartWords)
+                    if (tokens[k].StartsWith(pw[0]) || (pw[0] == "mag" && tokens[k].Contains("mag")))
+                        return pw[1];
+            if (it.MaxStack > 1 && tokens.Any(t => t.Contains("ammo") || t.Contains("rnd"))) return "Ammunition/Rounds";
+            if (holdsMag)
+            {
+                int w = Math.Max(it.BaseW, it.BaseH);
+                if (w <= 2) return "Weapons/Pistol";
+                // a long gun fed with pistol ammo (9x19, .45, 4.6x30…) is an SMG
+                var mag = own.Items.FirstOrDefault(c => c.IdName.IndexOf("mag", StringComparison.OrdinalIgnoreCase) >= 0 || c.Category == "Attachments/Mag");
+                var magC = mag == null ? null : s.ContainerOf(mag);
+                string feed = (mag != null ? mag.IdName : "") + " " + (magC != null ? string.Join(" ", magC.Items.Select(x => x.IdName)) : "");
+                feed = feed.ToLowerInvariant();
+                bool pistolAmmo = new[] { "9x19", "glock", "45acp", "_45", "46", "57x28", "380", "9x18" }.Any(feed.Contains);
+                return pistolAmmo || w == 3 ? "Weapons/SMG" : "Weapons/Rifle";
+            }
+            bool armor = it.GetStat("Protection Level") != null;
+            string n = it.IdName.ToLowerInvariant();
+            if (armor && (n.Contains("helmet") || (it.BaseW <= 2 && it.BaseH <= 2))) return "Gear/Helmet";
+            if (armor) return hasGrid ? "Gear/ArmoredRig" : "Gear/PlateCarrier";
+            if (hasGrid)
+                return n.Contains("pack") || n.Contains("bag") || it.BaseW * it.BaseH >= 20 ? "Gear/Backpack" : "Gear/UnarmoredRig";
+            if (n.Contains("inject") || n.Contains("stim") || n.Contains("syringe")) return "Medical";
+            return "Mods";
+        }
+
         public static string CategoryOf(string def)
         {
+            string mod;
+            if (ModCategories.TryGetValue(def, out mod)) return mod;
             const string marker = "/Items/";
             int i = def.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
             if (i < 0) return "Other";

@@ -34,6 +34,17 @@ namespace IrrEditor
             return n;
         }
 
+        /// <summary>Medical items (injectors, kits, IVs…) back to the uses of a fresh copy. With mods like DrugsPlus
+        /// the vendor sells e.g. 4-use adrenaline, so old 1-use ones get topped up to 4.</summary>
+        public static int RefillMeds(InvSave s)
+        {
+            int n = 0;
+            foreach (var it in s.ItemsByUid.Values)
+                if (it.Category == "Medical" && Repair(it)) n++;
+            if (n > 0) s.Dirty = true;
+            return n;
+        }
+
         /// <summary>Stacks lying in grids get filled to MaxStack (ammo in magazines is left alone).</summary>
         public static int FillStacks(InvSave s)
         {

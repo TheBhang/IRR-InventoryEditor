@@ -102,6 +102,13 @@ namespace IrrEditor
             Field<DarkSlider>(add, "slider").Value = 25;
             Pump(200);
             Snap(add, Path.Combine(outDir, p + "6-add-item.png"));
+            var catBox = Field<ComboBox>(add, "cat");
+            if (catBox.Items.Count > 1 && catBox.Items[1].ToString().StartsWith("★"))
+            {
+                Field<TextBox>(add, "search").Text = "";
+                catBox.SelectedIndex = 1; Pump(300);
+                Snap(add, Path.Combine(outDir, p + "6b-add-mods.png"));
+            }
             add.Close();
 
             var parts = new AttachForm(inv, wpn, l => { });

@@ -110,6 +110,7 @@ namespace IrrEditor
             var smart = new ToolStripDropDownButton(L.T("✨ Nástroje", "✨ Tools"));
             Action<string, EventHandler> sm = (t, h) => { var mi = new ToolStripMenuItem(t); mi.Click += h; smart.DropDownItems.Add(mi); };
             sm(L.T("Opravit vše (výdrž na hodnotu nového kusu)", "Repair all (durability of a brand-new item)"), delegate { Bulk(L.T("Opravit vše", "Repair all"), L.T("Opraveno", "Repaired"), s => Tools.RepairAll(s)); });
+            sm(L.T("Doplnit léky a injektory (počet použití jako nový kus, i s módy)", "Refill meds and injectors (uses of a brand-new item, mods included)"), delegate { Bulk(L.T("Doplnit léky", "Refill meds"), L.T("Doplněno léků", "Meds refilled"), s => Tools.RefillMeds(s)); });
             sm(L.T("Doplnit všechny stacky na maximum", "Fill all stacks to maximum"), delegate { Bulk(L.T("Doplnit stacky", "Fill stacks"), L.T("Doplněno stacků", "Stacks filled"), s => Tools.FillStacks(s)); });
             sm(L.T("Naplnit zásobníky (podle kapacity v názvu)", "Fill magazines (capacity from the name)"), delegate { Bulk(L.T("Naplnit zásobníky", "Fill magazines"), L.T("Naplněno zásobníků", "Magazines filled"), s => Tools.FillMagazines(s)); });
             smart.DropDownItems.Add(new ToolStripSeparator());
@@ -928,7 +929,7 @@ namespace IrrEditor
             if (sub != null && !sub.HasGrid && sub.Elements.Count > 0) mi(L.T("🔩 Díly zbraně…", "🔩 Weapon parts…"), delegate { OpenParts(); }, sel.Count == 1);
             mi(L.T("↻ Otočit (R)", "↻ Rotate (R)"), delegate { RotateSel(); }, sel.Count == 1);
             mi(L.T("⧉ Duplikovat (Ctrl+D)", "⧉ Duplicate (Ctrl+D)"), delegate { Duplicate(); }, sel.Count == 1);
-            mi(L.T("🔧 Opravit", "🔧 Repair") + n, delegate { RepairSel(); }, true);
+            mi(L.T("🔧 Opravit / doplnit použití", "🔧 Repair / refill uses") + n, delegate { RepairSel(); }, true);
             m.Items.Add(new ToolStripSeparator());
             mi(L.T("✕ Smazat (Del)", "✕ Delete (Del)") + n, delegate { DeleteSel(); }, true);
             m.Closed += delegate { BeginInvoke((Action)(() => m.Dispose())); };
