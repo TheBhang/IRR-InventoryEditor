@@ -38,7 +38,7 @@ namespace IrrEditor
 
         public static void Load()
         {
-            List.Clear(); ModAssets.Clear(); StackMaps.Clear(); StackFixed.Clear();
+            List.Clear(); ModAssets.Clear(); StackMaps.Clear(); StackFixed.Clear(); Learned.Clear();
             GameDir = FindGame();
             if (GameDir == null) return;
             try { ScanPaks(Path.Combine(GameDir, @"Test_C\Content\Paks")); } catch { }
@@ -215,10 +215,38 @@ namespace IrrEditor
 
         // ---------- what the editor asks ----------
 
+        /// <summary>Limits taken from fresh vendor stock, used when the game already saves the raised limit.</summary>
+        public static Dictionary<string, int> Learned = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        public static bool SavesRaised;
+
+        /// <summary>Since game 1.4.1 the save stores the limit a script mod raised (older versions kept the original).
+        /// Rules like 30→60, 60→120 are then ambiguous for a saved 60, so when the vendor's fresh stock shows raised
+        /// limits, take each item's limit from the vendor instead of applying the rule again.</summary>
+        public static void LearnFromVendor(InvSave vendor)
+        {
+            Learned.Clear(); SavesRaised = false;
+            if (vendor == null || StackMaps.Count == 0) return;
+            var vmax = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var it in vendor.ItemsByUid.Values)
+            {
+                if (!StackMaps.ContainsKey(it.Def)) continue;
+                int m; vmax.TryGetValue(it.Def, out m);
+                vmax[it.Def] = Math.Max(m, it.MaxStack);
+            }
+            // raised values are being saved if some item shows a rule's result that isn't itself a rule's input
+            bool savesRaised = vmax.Any(kv => StackMaps[kv.Key].ContainsValue(kv.Value) && !StackMaps[kv.Key].ContainsKey(kv.Value));
+            SavesRaised = savesRaised;
+            if (!savesRaised) return;
+            foreach (var kv in vmax) Learned[kv.Key] = kv.Value;
+        }
+
         /// <summary>The stack limit the game really uses for this item.</summary>
         public static int StackLimit(string def, int saved)
         {
             Dictionary<int, int> map; int v;
+            if (Learned.TryGetValue(def, out v)) return Math.Max(v, saved);
+            // the game saves raised limits but the vendor has none of this item: trust the save (never overfill)
+            if (SavesRaised) return saved;
             if (StackMaps.TryGetValue(def, out map) && map.TryGetValue(saved, out v)) return Math.Max(v, saved);
             if (StackFixed.TryGetValue(def, out v)) return Math.Max(v, saved);
             return saved;

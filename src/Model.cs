@@ -515,6 +515,7 @@ namespace IrrEditor
                         si.Parts.Add(part.Def);
                         if (si.Label == null) si.Label = part.Category;
                     }
+            Mods.LearnFromVendor(saves.FirstOrDefault(x => x.Kind == "Vendor"));
             // vendor first: freshest, full-durability, fully-assembled
             var vendorDur = new Dictionary<string, Dictionary<float, int>>();
             foreach (var s in saves.OrderBy(x => x.Kind == "Vendor" ? 0 : 1))
